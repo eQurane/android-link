@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>WinExe</OutputType><DefineConstants>AVA</DefineConstants></PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../Bench.cs"/>
+    <PackageReference Include="Avalonia.Desktop"/>
+    <PackageReference Include="Avalonia.Themes.Fluent"/>
+  </ItemGroup>
+</Project>

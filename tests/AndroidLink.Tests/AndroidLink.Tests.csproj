@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><IsTestProject>true</IsTestProject></PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/AndroidLink.Infrastructure/AndroidLink.Infrastructure.csproj"/>
+    <ProjectReference Include="../AndroidLink.FakeTool/AndroidLink.FakeTool.csproj" ReferenceOutputAssembly="false"/>
+    <PackageReference Include="xunit"/>
+    <PackageReference Include="xunit.runner.visualstudio" PrivateAssets="all"/>
+    <PackageReference Include="Microsoft.NET.Test.Sdk"/>
+  </ItemGroup>
+</Project>

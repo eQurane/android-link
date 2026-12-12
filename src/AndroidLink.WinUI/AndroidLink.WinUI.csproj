@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="../../build/WinUI.props"/>
+  <PropertyGroup>
+    <AssemblyName>AndroidLink</AssemblyName>
+    <Version>1.0.1</Version>
+    <RootNamespace>AndroidLink</RootNamespace>
+    <ApplicationIcon>AndroidLink.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm"/>
+    <ProjectReference Include="../AndroidLink.Infrastructure/AndroidLink.Infrastructure.csproj"/>
+  </ItemGroup>
+</Project>
