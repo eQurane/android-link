@@ -1,0 +1,55 @@
+import { T } from "../theme.slint";
+export component Label inherits Text {
+    font-size: 14px; color: T.ink; vertical-alignment: center;
+    overflow: elide;
+}
+export component Hint inherits Label { color: T.dim; font-size: 13px; }
+export component Title inherits Label { font-size: 25px; font-weight: 650; }
+export component Rule inherits Rectangle { height: 1px; background: T.line; }
+export component Action inherits Rectangle {
+    in property <string> text;
+    in property <string> hint: text;
+    in property <image> glyph;
+    in property <bool> primary;
+    in property <bool> flat;
+    in property <bool> active;
+    in property <bool> danger;
+    in property <bool> enabled: true;
+    in property <bool> left;
+    in property <length> icon-size: 18px;
+    in property <length> type-size: 14px;
+    callback clicked;
+    forward-focus: focus;
+    accessible-role: button;
+    accessible-label: hint;
+    accessible-enabled: enabled;
+    accessible-action-default => { if enabled { clicked(); } }
+    min-width: content.min-width; min-height: 36px;
+    preferred-height: 38px; vertical-stretch: 0;
+    border-radius: 8px;
+    border-width: focus.has-focus ? 2px : 1px;
+    border-color: focus.has-focus || (T.ink == T.accent && root.active) ? T.accent : flat || primary ? transparent : T.line;
+    background: primary ? (touch.has-hover ? T.accent.brighter(9%) : T.accent)
+        : active ? T.tinted : (touch.has-hover && enabled) ? T.hover : flat ? transparent : T.panel;
+    opacity: !enabled ? 0.48 : touch.pressed ? 0.76 : 1;
+    animate background, opacity { duration: 110ms; }
+    property <color> fg: primary ? T.on : active ? T.accent : danger ? T.danger : T.ink;
+    content := HorizontalLayout {
+        alignment: root.left ? start : center; spacing: 10px;
+        padding-left: root.text == "" ? 9px : 14px; padding-right: self.padding-left;
+        if root.glyph.width > 0: Rectangle { width: root.icon-size; Image { width: root.icon-size; height: root.icon-size; source: root.glyph; colorize: root.fg; } }
+        if root.text != "": Text { text: root.text; font-size: root.type-size; font-weight: root.primary || root.active ? 650 : 500;
+            color: root.fg; vertical-alignment: center; }
+    }
+    focus := FocusScope {
+        enabled: root.enabled;
+        key-pressed(e) => {
+            if e.text == Key.Return || e.text == " " { root.clicked(); return accept; }
+            return reject;
+        }
+    }
+    touch := TouchArea { enabled: root.enabled; mouse-cursor: pointer; clicked => { root.clicked(); } }
+}
+export component Panel inherits Rectangle {
+    border-width: 1px; border-color: T.line; background: T.panel; border-radius: 12px;
+}

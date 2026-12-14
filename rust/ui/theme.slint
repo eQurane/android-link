@@ -1,0 +1,83 @@
+import { Palette } from "std-widgets.slint";
+
+export struct Row { key: int, title: string, detail: string, time: string }
+export global Link {
+    callback act(string, int);
+    in-out property <int> page;
+    in-out property <bool> short;
+    in-out property <int> theme;
+    in-out property <bool> hc;
+    in-out property <string> dialog;
+    in-out property <string> message;
+    in-out property <bool> error;
+    in-out property <string> busy;
+    in-out property <string> recording;
+    in-out property <bool> ready;
+    in-out property <bool> can-stream;
+    in-out property <bool> can-app;
+    in-out property <bool> can-display;
+    in-out property <bool> can-awake;
+    in-out property <bool> has-adb;
+    in-out property <[string]> devices;
+    in-out property <int> selected: -1;
+    in-out property <string> device;
+    in-out property <string> status;
+    in-out property <[string]> connections;
+    in-out property <int> connection;
+    in-out property <[string]> services;
+    in-out property <bool> pairing;
+    in-out property <string> address;
+    in-out property <string> pin;
+    in-out property <[string]> profiles;
+    in-out property <int> active;
+    in-out property <string> quality;
+    in-out property <int> editing;
+    in-out property <string> profile-name;
+    in-out property <int> preset;
+    in-out property <string> flags;
+    in-out property <string> size;
+    in-out property <string> dpi;
+    in-out property <bool> awake;
+    in-out property <string> preview;
+    in-out property <string> launch-size;
+    in-out property <string> launch-dpi;
+    in-out property <bool> launch-audio;
+    in-out property <bool> launch-awake;
+    in-out property <string> target;
+    in-out property <[Row]> sessions;
+    in-out property <[Row]> apps;
+    in-out property <string> search;
+    in-out property <int> app-index: -1;
+    in-out property <bool> download;
+    in-out property <string> local;
+    in-out property <string> remote: "/sdcard/Download";
+    in-out property <[string]> history;
+    in-out property <int> record-index;
+    in-out property <int> file-index;
+    in-out property <string> findings;
+    in-out property <string> contents;
+    in-out property <string> adb;
+    in-out property <string> scrcpy;
+    in-out property <string> adb-info;
+    in-out property <string> scrcpy-info;
+    in-out property <bool> closing;
+    out property <bool> free: busy=="" && !closing;
+    public function nav(i:int) {
+        page=i; message="";
+        act("nav",i);
+    }
+}
+export global T {
+    out property <bool> dark: Palette.background == #1c1c1c;
+    out property <color> bg: Link.hc ? (dark ? #000 : #fff) : dark ? #181b20 : #fafbfc;
+    out property <color> side: Link.hc ? bg : dark ? #121519 : #eff2f5;
+    out property <color> panel: Link.hc ? bg : dark ? #21262c : #fff;
+    out property <color> ink: Link.hc ? (dark ? #fff : #000) : dark ? #f2f5f7 : #17232d;
+    out property <color> dim: Link.hc ? ink : dark ? #acb6c0 : #52616e;
+    out property <color> line: Link.hc ? ink : dark ? #373e45 : #dce2e7;
+    out property <color> accent: Link.hc ? ink : dark ? #62dfc8 : #007568;
+    out property <color> on: Link.hc ? bg : dark ? #0e2925 : #fff;
+    out property <color> tinted: Link.hc ? bg : dark ? #183b38 : #d6efe9;
+    out property <color> hover: dark ? #30373f : #e4eaef;
+    out property <color> danger: Link.hc ? ink : dark ? #ff9c90 : #b52b25;
+}

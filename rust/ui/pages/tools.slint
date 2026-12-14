@@ -1,0 +1,113 @@
+import { LineEdit, TextEdit, CheckBox, ComboBox, ScrollView } from "std-widgets.slint";
+import { Link, T } from "../theme.slint";
+import { Action, Label, Hint, Rule } from "../components/controls.slint";
+
+export component Files inherits VerticalLayout {
+    alignment: start; spacing: 14px;
+    HorizontalLayout { spacing: 6px;
+        for name[i] in ["Отправить", "Скачать"]: Action {
+            text: name; active: Link.download==(i==1); flat: true;
+            clicked => { Link.download=i==1; Link.local=""; Link.remote=i==1 ? "" : "/sdcard/Download"; }
+        }
+    }
+    Label { text: Link.download ? "Файл на телефоне" : "Файл на компьютере"; }
+    if !Link.download: HorizontalLayout { spacing: 8px;
+        LineEdit { text <=> Link.local; placeholder-text: "Путь к файлу"; }
+        Action { text: "Выбрать…"; clicked => { Link.act("pick-file",0); } }
+    }
+    if Link.download: LineEdit { text <=> Link.remote; placeholder-text: "Имя файла в Download или полный путь"; }
+    Label { text: Link.download ? "Папка на компьютере" : "Папка на телефоне"; }
+    if Link.download: HorizontalLayout { spacing: 8px;
+        LineEdit { text <=> Link.local; placeholder-text: "Куда сохранить"; }
+        Action { text: "Выбрать…"; clicked => { Link.act("pick-dir",0); } }
+    }
+    if !Link.download: LineEdit { text <=> Link.remote; placeholder-text: "/sdcard/Download"; }
+    Hint { text: "Существующие файлы не будут заменены."; }
+    HorizontalLayout { alignment: start;
+        Action { text: Link.download ? "Скачать файл" : "Отправить файл"; primary: true; enabled: Link.free && Link.ready && Link.local!="" && (!Link.download || Link.remote!=""); clicked => { Link.act("transfer",0); } }
+    }
+}
+export component Profiles inherits ScrollView {
+    VerticalLayout {
+        spacing: 9px; alignment: start; padding-right: 14px;
+        HorizontalLayout { spacing: 8px;
+            ComboBox { model: Link.profiles; current-index <=> Link.editing; selected(v) => { Link.act("edit",self.current-index); } }
+            Action { text: "Выбрать"; enabled: Link.editing >= 0; clicked => { Link.act("active",Link.editing); } }
+            Action { text: "Создать копию"; enabled: Link.editing >= 0; clicked => { Link.act("copy",Link.editing); } }
+        }
+        if Link.editing >= 0 && Link.editing < 3: Hint { text: "Встроенный профиль. Создайте копию, чтобы изменить параметры."; wrap: word-wrap; }
+        HorizontalLayout { spacing: 12px;
+            VerticalLayout { spacing: 6px;
+                Label { text: "Название"; }
+                LineEdit { text <=> Link.profile-name; enabled: Link.editing >= 3 || Link.editing < 0; }
+            }
+            VerticalLayout { spacing: 6px;
+                Label { text: "Базовый пресет"; }
+                ComboBox { model: ["Исходный","Для Wi-Fi","Лёгкий"]; current-index <=> Link.preset; enabled: Link.editing >= 3 || Link.editing < 0; selected(v) => { Link.act("preview",0); } }
+            }
+        }
+        HorizontalLayout { spacing: 12px;
+            VerticalLayout { spacing: 6px;
+                Label { text: "Виртуальный дисплей"; }
+                LineEdit { text <=> Link.size; placeholder-text: "Авто или 720x1280"; enabled: Link.editing >= 3 || Link.editing < 0; edited(v) => { Link.act("preview",0); } }
+            }
+            VerticalLayout { spacing: 6px;
+                Label { text: "DPI"; }
+                LineEdit { text <=> Link.dpi; placeholder-text: "Авто"; enabled: Link.editing >= 3 || Link.editing < 0; edited(v) => { Link.act("preview",0); } }
+            }
+        }
+        CheckBox { text: "Не давать экрану засыпать"; checked <=> Link.awake; enabled: Link.editing >= 3 || Link.editing < 0; toggled => { Link.act("preview",0); } }
+        Label { text: "Дополнительные параметры scrcpy"; }
+        TextEdit { height: 82px; text <=> Link.flags; read-only: Link.editing >= 0 && Link.editing < 3; placeholder-text: "По одному флагу на строку"; edited => { Link.act("preview",0); } }
+        Hint { text: Link.preview; wrap: char-wrap; }
+        HorizontalLayout { spacing: 8px;
+            Action { text: "Сохранить"; primary: true; enabled: Link.editing >= 3 || Link.editing < 0; clicked => { Link.act("save",0); } }
+            Action { text: "Удалить"; danger: true; enabled: Link.editing >= 3; clicked => { Link.dialog="delete"; } }
+            Rectangle {}
+            Action { text: "Перечитать"; flat: true; clicked => { Link.act("reload",0); } }
+            Action { text: "Экспорт"; flat: true; clicked => { Link.act("export",0); } }
+        }
+    }
+}
+export component Diagnostics inherits VerticalLayout {
+    spacing: Link.short ? 5px : 12px;
+    HorizontalLayout { spacing: 10px;
+        Action { primary: Link.recording==""; danger: Link.recording!=""; text: Link.recording=="" ? "Начать запись" : "Остановить"; enabled: Link.ready || Link.recording!=""; clicked => { Link.act("record",0); } }
+        Hint { text: Link.recording=="" ? "Журналы могут содержать личные данные." : Link.recording; wrap: word-wrap; }
+    }
+    Rule {}
+    Label { text: "Сохранённые записи"; font-weight: 600; }
+    HorizontalLayout { spacing: 8px;
+        ComboBox { model: Link.history; current-index <=> Link.record-index; selected(v) => { Link.act("log",0); } }
+        Action { text: "Открыть папку"; clicked => { Link.act("folder",1); } }
+    }
+    if Link.history.length>0: TextEdit { height: Link.short ? 56px : 98px; text: Link.findings; read-only: true; }
+    if Link.history.length>0: ComboBox { model: ["logcat.txt","connectivity-before.txt","connectivity-after.txt","logcat-errors.txt"]; current-index <=> Link.file-index; selected(v) => { Link.act("log",0); } }
+    if Link.history.length>0: TextEdit { text: Link.contents; read-only: true; vertical-stretch: 1; }
+    if Link.history.length==0: Hint { text: "Начните запись, повторите проблему на телефоне и остановите запись."; wrap: word-wrap; vertical-stretch: 1; horizontal-alignment: center; }
+}
+export component Settings inherits ScrollView {
+    VerticalLayout { padding-right: 12px;
+    spacing: 12px; alignment: start;
+    Label { text: "Оформление"; font-weight: 600; }
+    ComboBox { model: ["Как в системе","Светлое","Тёмное"]; current-index <=> Link.theme; selected(v) => { Link.act("theme",self.current-index); } }
+    Rule {}
+    Label { text: "Путь к adb.exe"; }
+    LineEdit { text <=> Link.adb; placeholder-text: "Автоматически"; }
+    Hint { text: Link.adb-info; wrap: char-wrap; }
+    Label { text: "Путь к scrcpy.exe"; }
+    LineEdit { text <=> Link.scrcpy; placeholder-text: "Автоматически"; }
+    Hint { text: Link.scrcpy-info; wrap: char-wrap; }
+    HorizontalLayout { spacing: 8px; alignment: start;
+        Action { text: "Выбрать папку…"; clicked => { Link.act("pick-tools",0); } }
+        Action { text: "Применить"; primary: true; enabled: Link.free && Link.recording==""; clicked => { Link.act("apply",0); } }
+    }
+    Rule {}
+    HorizontalLayout { alignment: start;
+        Action { text: "Открыть папку данных и журналов"; glyph: @image-url("../../assets/files.svg"); flat: true; clicked => { Link.act("folder",0); } }
+    }
+    HorizontalLayout { Hint { text: "Android Link   ·   1.0.1 Preview   ·   Rust + Slint"; }
+        Action { text: "О Slint"; flat: true; clicked => { Link.dialog="about"; } }
+    }
+    }
+}

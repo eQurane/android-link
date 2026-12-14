@@ -1,0 +1,108 @@
+import { ComboBox, ListView, LineEdit } from "std-widgets.slint";
+import { Link, T } from "../theme.slint";
+import { Action, Panel, Label, Hint, Rule, Title } from "../components/controls.slint";
+
+export component Home inherits VerticalLayout {
+    spacing: Link.short ? 6px : 16px;
+    if !Link.ready: VerticalLayout {
+        spacing: 14px; alignment: center;
+        HorizontalLayout { alignment: center;
+            Rectangle { width: 86px; height: 86px; border-radius: 24px; background: T.tinted;
+                Image { source: @image-url("../../assets/phone.svg"); width: 44px; height: 44px; colorize: T.accent; }
+            }
+        }
+        Title { text: !Link.has-adb ? "Проверьте инструменты" : Link.devices.length > 1 ? "Выберите устройство" : "Подключите телефон"; horizontal-alignment: center; }
+        Hint { text: !Link.has-adb ? "Укажите папку с adb.exe и scrcpy.exe в настройках." :
+            "Включите отладку по USB и подключите кабель.\nДля беспроводной отладки подключитесь к одной сети Wi-Fi.";
+            wrap: word-wrap; horizontal-alignment: center; font-size: 15px; }
+        HorizontalLayout { alignment: center;
+            Action { primary: true; text: Link.has-adb ? "Подключить по Wi-Fi" : "Открыть настройки";
+                clicked => { if Link.has-adb { Link.act("wireless",0); } else { Link.nav(5); } } }
+        }
+    }
+    if Link.ready: VerticalLayout {
+        spacing: Link.short ? 5px : 12px;
+        HorizontalLayout {
+            Label { text: "Профиль трансляции"; font-weight: 600; }
+            Hint { text: Link.quality; horizontal-alignment: right; }
+        }
+        ComboBox { model: Link.profiles; current-index <=> Link.active; height: 40px; selected(v) => { Link.act("active",self.current-index); } }
+        HorizontalLayout { spacing: 8px;
+            Action { text: "Транслировать экран"; glyph: @image-url("../../assets/play.svg"); height: 52px; primary: true; type-size: 16px;
+                horizontal-stretch: 1; enabled: Link.can-stream && Link.free; clicked => { Link.act("mirror",0); } }
+            Action { glyph: @image-url("../../assets/more.svg"); hint: "Параметры запуска"; width: 52px; height: 52px;
+                enabled: Link.can-stream && Link.free; clicked => { Link.act("options",0); } }
+        }
+        HorizontalLayout { spacing: 10px;
+            Action { text: "Новый дисплей"; glyph: @image-url("../../assets/plus.svg"); height: 42px;
+                horizontal-stretch: 1; enabled: Link.can-display && Link.free; clicked => { Link.act("virtual",0); } }
+            Action { text: "Приложения"; glyph: @image-url("../../assets/apps.svg"); height: 42px;
+                horizontal-stretch: 1; enabled: Link.can-app; clicked => { Link.nav(1); } }
+        }
+        if !Link.can-stream: Action { flat: true; text: "Укажите путь к scrcpy в настройках"; clicked => { Link.nav(5); } }
+    }
+    if Link.ready || Link.sessions.length > 0: VerticalLayout {
+        padding-top: Link.short ? 2px : 10px; spacing: Link.short ? 4px : 10px; vertical-stretch: 1;
+        HorizontalLayout {
+            Label { height: 24px; text: "Активные сеансы"; font-size: 17px; font-weight: 600; }
+            Hint { text: Link.sessions.length; horizontal-alignment: right; }
+        }
+        Rule {}
+        if Link.sessions.length == 0: VerticalLayout {
+            vertical-stretch: 1; alignment: center; spacing: 12px;
+            if !Link.short: HorizontalLayout { alignment: center; Image { width: 32px; height: 32px; source: @image-url("../../assets/screen.svg"); colorize: T.dim; } }
+            Hint { text: "Запущенные трансляции появятся здесь"; horizontal-alignment: center; }
+        }
+        if Link.sessions.length > 0: ListView {
+            for s in Link.sessions: Rectangle { height: 64px;
+                HorizontalLayout { spacing: 12px;
+                    Rectangle { width: 22px; Image { width: 22px; height: 22px; source: @image-url("../../assets/screen.svg"); colorize: T.accent; } }
+                    VerticalLayout { alignment: center; spacing: 3px;
+                        Label { text: s.title; font-weight: 600; }
+                        Hint { text: s.detail; }
+                    }
+                    Hint { text: s.time; width: 68px; }
+                    Action { glyph: @image-url("../../assets/open.svg"); hint: "Показать окно"; flat: true; width: 38px; clicked => { Link.act("show",s.key); } }
+                    Action { glyph: @image-url("../../assets/stop.svg"); hint: "Стоп"; danger: true; flat: true; width: 38px; clicked => { Link.act("stop",s.key); } }
+                }
+                Rule { y: parent.height - 1px; }
+            }
+        }
+    }
+    if Link.connections.length > 0: HorizontalLayout {
+        Action { text: "Отключить Wi-Fi"; glyph: @image-url("../../assets/wifi.svg"); flat: true; enabled: Link.free; clicked => { Link.act("disconnect",0); } }
+        Rectangle {}
+    }
+}
+export component Applications inherits VerticalLayout {
+    spacing: 12px;
+    HorizontalLayout { spacing: 8px;
+        LineEdit { placeholder-text: "Поиск по названию или пакету"; text <=> Link.search; edited(v) => { Link.act("filter",0); } }
+        Action { text: "Обновить"; glyph: @image-url("../../assets/refresh.svg"); enabled: Link.can-app && Link.free; clicked => { Link.act("apps",0); } }
+    }
+    if Link.apps.length == 0: Hint { text: !Link.can-app ? "Подключите устройство и проверьте версию scrcpy." : Link.free ? "Приложений не найдено" : "Загрузка приложений…"; horizontal-alignment: center; vertical-stretch: 1; }
+    if Link.apps.length > 0: ListView {
+        for app[i] in Link.apps: Rectangle {
+            height: 58px; border-radius: 7px;
+            background: i==Link.app-index ? T.tinted : area.has-hover ? T.hover : transparent;
+            accessible-role: list-item; accessible-label: app.title;
+            accessible-action-default => { Link.app-index=i; }
+            VerticalLayout { alignment: center; padding-left: 12px; spacing: 2px;
+                Label { text: app.title; font-weight: 600; }
+                Hint { text: app.detail; }
+            }
+            focus := FocusScope {
+                key-pressed(e) => {
+                    if e.text == Key.Return && Link.free { Link.act("app",i); return accept; }
+                    if e.text == " " { Link.app-index=i; return accept; } return reject;
+                }
+                changed has-focus => { if self.has-focus { Link.app-index=i; } }
+            }
+            area := TouchArea { clicked => { Link.app-index=i; focus.focus(); } double-clicked => { if Link.free { Link.act("app",i); } } }
+        }
+    }
+    HorizontalLayout {
+        Hint { text: "Найдено   " + Link.apps.length; }
+        Action { text: "Запустить"; primary: true; enabled: Link.app-index >= 0 && Link.free && Link.can-app; clicked => { Link.act("app",Link.app-index); } }
+    }
+}

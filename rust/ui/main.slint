@@ -1,0 +1,78 @@
+import { Palette, ComboBox, Spinner } from "std-widgets.slint";
+import { T, Link, Row } from "theme.slint";
+export { Link, Row }
+import { Action, Label, Title, Hint, Rule } from "components/controls.slint";
+import { Home, Applications } from "pages/home.slint";
+import { Files, Profiles, Diagnostics, Settings } from "pages/tools.slint";
+import { Modal } from "dialogs/modal.slint";
+
+export component AppWindow inherits Window {
+    title: "Android Link  ·  Slint";
+    icon: @image-url("../assets/brand.svg");
+    preferred-width: 1000px; preferred-height: 700px; min-width: 700px; min-height: 440px;
+    default-font-family: "Segoe UI"; default-font-size: 14px;
+    background: T.bg;
+    property <bool> compact;
+    property <bool> short-window: self.height < 600px;
+    changed short-window => { Link.short = self.short-window; }
+    init => { Link.short = self.short-window; }
+    property <bool> narrow: compact || self.width < 870px;
+    property <[string]> titles: ["Главная","Приложения","Файлы","Профили","Диагностика","Настройки"];
+    property <[image]> icons: [@image-url("../assets/home.svg"),@image-url("../assets/apps.svg"),@image-url("../assets/files.svg"),@image-url("../assets/profiles.svg"),@image-url("../assets/diag.svg"),@image-url("../assets/settings.svg")];
+    property <int> theme: Link.theme;
+    changed theme => { Palette.color-scheme = theme == 1 ? ColorScheme.light : theme == 2 ? ColorScheme.dark : ColorScheme.unknown; }
+    HorizontalLayout { x: 0px; y: 0px; width: 100%; height: 100%;
+        Rectangle { width: root.narrow ? 68px : 214px; background: T.side;
+            VerticalLayout { padding: 12px; padding-top: Link.short ? 8px : 22px; spacing: Link.short ? 1px : 5px;
+                HorizontalLayout { spacing: 9px; padding-left: 6px; height: 36px;
+                    Rectangle { width: 32px; Image { source: @image-url("../assets/brand.svg"); width: 32px; height: 32px; } }
+                    if !root.narrow: Label { text: "Android Link"; font-size: 18px; font-weight: 650; }
+                }
+                Rectangle { height: Link.short ? 2px : 17px; }
+                for name[i] in root.titles: VerticalLayout {
+                    if i==5: Rectangle { vertical-stretch: 1; }
+                    Action { text: root.narrow ? "" : name; hint: name; left: !root.narrow; flat: true;
+                        glyph: root.icons[i]; height: Link.short ? 38px : 44px; active: i==Link.page; enabled: Link.dialog==""; clicked => { Link.nav(i); } }
+                }
+                Rule {}
+                Action { text: root.narrow ? "" : "Свернуть"; hint: "Размер панели"; glyph: @image-url("../assets/menu.svg"); flat: true; left: !root.narrow;
+                    clicked => { root.compact=!root.compact; } }
+            }
+            Rectangle { width: 1px; x: parent.width - 1px; background: T.line; }
+        }
+        VerticalLayout {
+            padding-left: root.width < 870px ? 22px : 38px; padding-right: self.padding-left; padding-top: Link.short ? 9px : 26px; padding-bottom: Link.short ? 8px : 22px; spacing: Link.short ? 7px : 18px;
+            HorizontalLayout { spacing: 12px; height: 58px;
+                if Link.page==0: Rectangle { width: 50px; height: 50px; background: T.tinted; border-radius: 14px;
+                    Image { source: @image-url("../assets/phone.svg"); colorize: T.accent; width: 27px; height: 27px; }
+                }
+                VerticalLayout { alignment: center; spacing: 4px;
+                    Title { text: Link.page==0 ? Link.device : root.titles[Link.page]; }
+                    HorizontalLayout { alignment: start; spacing: 7px;
+                        Rectangle { width: 8px; Rectangle { width: 8px; height: 8px; border-radius: 4px; background: Link.ready ? T.accent : T.dim; } }
+                        Hint { text: Link.page==0 ? Link.status : Link.device + "  ·  " + Link.status; }
+                    }
+                }
+                if Link.devices.length>1: ComboBox { width: root.narrow ? 160px : 195px; model: Link.devices; current-index <=> Link.selected; selected(v) => { Link.act("choose",self.current-index); } }
+                if Link.has-adb && (Link.page!=0 || Link.ready || Link.devices.length>1): Rectangle { width: 154px; Action { height: 38px; width: 154px;
+                    text: "Подключить"; glyph: @image-url("../assets/plus.svg"); enabled: Link.free; clicked => { Link.act("wireless",0); } } }
+            }
+            Rule {}
+            if Link.dialog=="" && (Link.message!="" || Link.busy!="" || Link.closing): HorizontalLayout {
+                spacing: 8px;
+                if !Link.free: Spinner { width: 20px; height: 20px; }
+                Hint { text: Link.closing ? "Завершение работы…" : Link.busy!="" ? Link.busy : Link.message;
+                    color: Link.error ? T.danger : T.accent; wrap: word-wrap; max-height: 56px; }
+                if !Link.closing: Action { width: Link.free ? 38px : 116px; hint: "Закрыть уведомление"; text: Link.free ? "" : "Отмена"; glyph: @image-url("../assets/close.svg"); flat: true;
+                    clicked => { Link.act("cancel",0); } }
+            }
+            if Link.page==0: Home {}
+            if Link.page==1: Applications {}
+            if Link.page==2: Files {}
+            if Link.page==3: Profiles {}
+            if Link.page==4: Diagnostics {}
+            if Link.page==5: Settings {}
+        }
+    }
+    if Link.dialog!="": Modal {}
+}

@@ -1,0 +1,63 @@
+import { AboutSlint, ComboBox, LineEdit, CheckBox } from "std-widgets.slint";
+import { Link,T } from "../theme.slint";
+import { Action, Label, Hint, Title, Panel } from "../components/controls.slint";
+
+export component Modal inherits Rectangle {
+    background: #050b146e;
+    TouchArea {}
+    focus := FocusScope { key-pressed(e) => { if e.text == Key.Escape { Link.act("dismiss",0); return accept; } return reject; } }
+    init => { focus.focus(); }
+    property <string> mode: Link.dialog;
+    property <bool> wireless: mode=="wireless";
+    property <bool> launch: mode=="options" || mode=="virtual" || mode=="app";
+    property <bool> screen: mode=="virtual" || mode=="app";
+    Panel { width: min(480px,parent.width - 48px); height: body.preferred-height;
+        body := VerticalLayout {
+            padding: Link.short ? 15px : 24px; spacing: Link.short ? 8px : 14px;
+            Title { font-size: 21px; text: root.mode=="about" ? "О Slint" : root.wireless ? "Подключение по Wi-Fi" : root.launch ? Link.target :
+                root.mode=="disconnect" ? "Отключить Wi-Fi?" : root.mode=="delete" ? "Удалить профиль?" :
+                root.mode=="force" ? "Окно не отвечает" : "Завершить работу?"; }
+            if root.mode=="about": AboutSlint { height: 132px; }
+            if root.wireless: VerticalLayout {
+                spacing: 12px;
+                ComboBox { model: ["Подключение","Сопряжение по коду"]; current-index: Link.pairing ? 1 : 0;
+                    selected(v) => { Link.pairing=self.current-index==1; Link.pin=""; Link.address=""; Link.act("discover",0); } }
+                Hint { text: Link.pairing ? "На телефоне откройте беспроводную отладку и выберите сопряжение с помощью кода." :
+                    "Укажите адрес с главного экрана беспроводной отладки. Порт сопряжения отличается."; wrap: word-wrap; }
+                if Link.services.length>0: ComboBox { model: Link.services; current-index: Link.services.length==1 ? 0 : -1; selected(v) => { Link.address=v; } }
+                if Link.services.length==0: Hint { text: "Поиск адресов через mDNS…"; }
+                LineEdit { text <=> Link.address; placeholder-text: "192.168.1.24:37821"; }
+                if Link.pairing: LineEdit { text <=> Link.pin; input-type: password; placeholder-text: "Шесть цифр с телефона"; }
+            }
+            if root.mode=="disconnect": VerticalLayout {
+                spacing: 12px;
+                ComboBox { model: Link.connections; current-index <=> Link.connection; }
+                Hint { text: "Отключится только выбранная запись ADB. Сопряжение сохранится, и телефон может подключиться снова."; wrap: word-wrap; }
+            }
+            if root.launch: VerticalLayout {
+                spacing: 12px;
+                if root.screen: Label { text: "Разрешение и DPI виртуального дисплея"; }
+                if root.screen: HorizontalLayout { spacing: 8px;
+                    LineEdit { placeholder-text: "Авто или 720x1280"; text <=> Link.launch-size; }
+                    LineEdit { placeholder-text: "DPI"; text <=> Link.launch-dpi; }
+                }
+                CheckBox { text: "Передавать звук"; checked <=> Link.launch-audio; }
+                CheckBox { text: "Не давать экрану засыпать"; checked <=> Link.launch-awake; enabled: Link.can-awake; }
+                Hint { text: Link.can-awake ? "Только на время сеанса. Ручная блокировка остаётся доступна." : "Для запрета засыпания обновите scrcpy."; wrap: word-wrap; }
+            }
+            if root.mode=="delete": Label { text: Link.profile-name; }
+            if root.mode=="exit": Hint { text: "Сеансов: " + Link.sessions.length + ". Операции остановятся. При закрытии дисплея Android может завершить приложение."; wrap: word-wrap; }
+            if root.mode=="force": Hint { text: "Завершить этот процесс scrcpy принудительно?"; wrap: word-wrap; }
+            if Link.busy!="" && root.mode!="exit": Hint { text: Link.busy; color: T.accent; }
+            if Link.message!="" && root.mode!="exit": Hint { text: Link.message; color: Link.error ? T.danger : T.accent; wrap: word-wrap; max-height: 60px; }
+            HorizontalLayout { spacing: 10px; alignment: end;
+                Action { text: root.mode=="about" ? "Закрыть" : root.mode=="exit" ? "Остаться" : "Отмена"; clicked => { Link.act("dismiss",0); } }
+                if root.mode!="about": Action { primary: true; enabled: Link.free || root.mode=="exit" || root.mode=="force" || root.mode=="delete";
+                    text: root.wireless ? (Link.pairing ? "Сопрячь" : "Подключить") : root.launch ? "Запустить" :
+                        root.mode=="delete" ? "Удалить" : root.mode=="disconnect" ? "Отключить" : root.mode=="force" ? "Завершить" : "Завершить и выйти";
+                    clicked => { Link.act("confirm",0); }
+                }
+            }
+        }
+    }
+}

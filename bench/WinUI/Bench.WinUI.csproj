@@ -1,4 +1,0 @@
-<Project Sdk="Microsoft.NET.Sdk">
-  <Import Project="../../build/WinUI.props"/>
-  <ItemGroup><Compile Include="../Bench.cs"/></ItemGroup>
-</Project>
