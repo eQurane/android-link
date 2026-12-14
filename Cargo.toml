@@ -1,6 +1,6 @@
 [package]
 name = "android-link-slint"
-version = "1.0.1-preview"
+version = "1.0.1"
 edition = "2024"
 publish = false
 

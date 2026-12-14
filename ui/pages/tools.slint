@@ -106,7 +106,7 @@ export component Settings inherits ScrollView {
     HorizontalLayout { alignment: start;
         Action { text: "Открыть папку данных и журналов"; glyph: @image-url("../../assets/files.svg"); flat: true; clicked => { Link.act("folder",0); } }
     }
-    HorizontalLayout { Hint { text: "Android Link   ·   1.0.1 Preview   ·   Rust + Slint"; }
+    HorizontalLayout { Hint { text: "Android Link   ·   " + Link.version + "   ·   Rust + Slint"; }
         Action { text: "О Slint"; flat: true; clicked => { Link.dialog="about"; } }
     }
     }

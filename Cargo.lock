@@ -182,7 +182,7 @@ dependencies = [
 
 [[package]]
 name = "android-link-slint"
-version = "1.0.1-preview"
+version = "1.0.1"
 dependencies = [
  "anyhow",
  "regex",

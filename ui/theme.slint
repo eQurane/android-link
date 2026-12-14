@@ -2,6 +2,7 @@ import { Palette } from "std-widgets.slint";
 
 export struct Row { key: int, title: string, detail: string, time: string }
 export global Link {
+    in-out property <string> version;
     callback act(string, int);
     in-out property <int> page;
     in-out property <bool> short;

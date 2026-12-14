@@ -1,9 +1,9 @@
 #requires -Version 7.2
 [CmdletBinding()]
-param([switch]$Offline, [switch]$Bootstrap)
+param([switch]$Offline, [switch]$Bootstrap, [string]$Tag)
 
 $ErrorActionPreference='Stop'
-$root=Split-Path $PSScriptRoot
+$root=$PSScriptRoot
 $tools=Join-Path $root '.tools'
 $artifacts=Join-Path $root 'artifacts'
 $target='x86_64-pc-windows-gnu'
@@ -40,16 +40,20 @@ if ($Bootstrap) {
 }
 Push-Location $PSScriptRoot
 try {
-    if (!(Get-Command cargo.exe -ErrorAction SilentlyContinue) -or !(Get-Command windres.exe -ErrorAction SilentlyContinue)) {throw 'Run rust/publish.ps1 -Bootstrap first'}
+    if (!(Get-Command cargo.exe -ErrorAction SilentlyContinue) -or !(Get-Command windres.exe -ErrorAction SilentlyContinue)) {throw 'Run publish.ps1 -Bootstrap first'}
     if (!(rustc -vV | Select-String "host: $target")) {throw "Use a native $target toolchain"}
+    $metadata = cargo.exe metadata --format-version 1 --no-deps --locked | ConvertFrom-Json
+    if ($LASTEXITCODE) {throw 'Cannot read Cargo.toml'}
+    $version = $metadata.packages[0].version
+    if ($Tag -and $Tag -cne "v$version") {throw "Expected tag v$version, received $Tag"}
     Invoke-Checked cargo.exe @('fmt','--check')
     Invoke-Checked cargo.exe @('test','--release','--locked')
     Invoke-Checked cargo.exe @('clippy','--release','--locked','--all-targets','--','-D','warnings')
     Invoke-Checked cargo.exe @('build','--release','--locked')
-    $exe=Join-Path $artifacts 'AndroidLink-Slint.exe'
-    $zip=Join-Path $artifacts 'AndroidLink-Slint-1.0.1-preview-win-x64.zip'
+    $exe=Join-Path $artifacts 'AndroidLink.exe'
+    $zip=Join-Path $artifacts "AndroidLink-$version-win-x64.zip"
     Copy-Item -LiteralPath "$env:CARGO_TARGET_DIR\release\android-link-slint.exe" -Destination $exe
-    Compress-Archive -LiteralPath $exe,"$PSScriptRoot\README.md" -DestinationPath $zip -CompressionLevel Optimal -Force
+    Compress-Archive -LiteralPath $exe,"$PSScriptRoot\docs\quickstart.md" -DestinationPath $zip -CompressionLevel Optimal -Force
     $hash=(Get-FileHash -LiteralPath $zip).Hash
     Set-Content -LiteralPath "$zip.sha256" -Encoding ascii -Value "$hash  $(Split-Path $zip -Leaf)"
     Get-Item $exe,$zip | Select-Object FullName,Length

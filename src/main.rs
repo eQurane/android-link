@@ -422,6 +422,7 @@ fn main() -> Result<()> {
         ))
     }
     let l = ui.global::<Link>();
+    l.set_version(env!("CARGO_PKG_VERSION").into());
     l.set_hc(platform::contrast());
     l.set_theme(store.prefs.theme);
     l.set_adb(store.prefs.adb.clone().into());
